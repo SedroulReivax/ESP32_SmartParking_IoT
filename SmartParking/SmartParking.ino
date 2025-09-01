@@ -23,7 +23,7 @@ const char* password = "YOUR_WIFI_PASSWORD";
 
 // ThingSpeak Configuration
 const char* server = "api.thingspeak.com";
-String writeAPIKey = "YOUR_WRITE_API_KEY";
+String writeAPIKey = "OEVXHENYPBMLJOY9";
 
 // Variables
 bool slot1_occupied = false;
