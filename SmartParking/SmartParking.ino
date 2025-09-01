@@ -18,8 +18,8 @@ Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 #define IR_SENSOR_4 18
 
 // WiFi Configuration
-const char* ssid = "YOUR_WIFI_SSID";
-const char* password = "YOUR_WIFI_PASSWORD";
+const char* ssid = "No Internet";
+const char* password = "244466666";
 
 // ThingSpeak Configuration
 const char* server = "api.thingspeak.com";
