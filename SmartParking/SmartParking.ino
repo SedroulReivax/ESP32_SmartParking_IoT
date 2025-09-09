@@ -1,15 +1,15 @@
 #include <WiFi.h>
 #include <HTTPClient.h>
 #include <Wire.h>
-#include <Adafruit_GFX.h>
-#include <Adafruit_SSD1306.h>
+#include <U8g2lib.h>
 
-// OLED Display Configuration
-#define SCREEN_WIDTH 128
-#define SCREEN_HEIGHT 64
-#define OLED_RESET -1
-#define SCREEN_ADDRESS 0x3C
-Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
+// OLED Display Configuration using U8g2
+// For SH1106 128x64 I2C display with explicit pin specification
+U8G2_SH1106_128X64_NONAME_F_HW_I2C u8g2(U8G2_R0, /* reset=*/ U8X8_PIN_NONE, /* clock=*/ 22, /* data=*/ 21);
+
+// Alternative constructors for different display types:
+// For SSD1306: U8G2_SSD1306_128X64_NONAME_F_HW_I2C u8g2(U8G2_R0, /* reset=*/ U8X8_PIN_NONE, /* clock=*/ 22, /* data=*/ 21);
+// For software I2C: U8G2_SH1106_128X64_NONAME_F_SW_I2C u8g2(U8G2_R0, /* clock=*/ 22, /* data=*/ 21, /* reset=*/ U8X8_PIN_NONE);
 
 // IR Sensor Pins
 #define IR_SENSOR_1 2
@@ -43,26 +43,23 @@ void setup() {
   pinMode(IR_SENSOR_3, INPUT);
   pinMode(IR_SENSOR_4, INPUT);
   
-  // Initialize OLED display
-  if(!display.begin(SSD1306_SWITCHCAPVCC, SCREEN_ADDRESS)) {
-    Serial.println(F("SSD1306 allocation failed"));
-    for(;;);
-  }
+  // Initialize U8g2 display
+  u8g2.begin();
+  u8g2.enableUTF8Print();  // Enable UTF8 support for better text rendering
+  delay(1000); // Give display time to initialize
   
-  display.clearDisplay();
-  display.setTextSize(1);
-  display.setTextColor(SSD1306_WHITE);
-  display.setCursor(0,0);
-  display.println("Starting...");
-  display.display();
+  // Display startup message
+  u8g2.clearBuffer();
+  u8g2.setFont(u8g2_font_6x10_tf);
+  u8g2.drawStr(0, 15, "Starting...");
+  u8g2.sendBuffer();
   delay(2000);
   
   // Connect to WiFi
   WiFi.begin(ssid, password);
-  display.clearDisplay();
-  display.setCursor(0,0);
-  display.println("Connecting WiFi...");
-  display.display();
+  u8g2.clearBuffer();
+  u8g2.drawStr(0, 15, "Connecting WiFi...");
+  u8g2.sendBuffer();
   
   while (WiFi.status() != WL_CONNECTED) {
     delay(1000);
@@ -73,11 +70,10 @@ void setup() {
   Serial.print("IP address: ");
   Serial.println(WiFi.localIP());
   
-  display.clearDisplay();
-  display.setCursor(0,0);
-  display.println("WiFi Connected!");
-  display.println(WiFi.localIP());
-  display.display();
+  u8g2.clearBuffer();
+  u8g2.drawStr(0, 15, "WiFi Connected!");
+  u8g2.drawStr(0, 30, WiFi.localIP().toString().c_str());
+  u8g2.sendBuffer();
   delay(2000);
 }
 
@@ -96,6 +92,8 @@ void loop() {
     if (WiFi.status() == WL_CONNECTED) {
       updateThingSpeak();
       lastUpdate = millis();
+    } else {
+      checkWiFiConnection();
     }
   }
   
@@ -103,74 +101,65 @@ void loop() {
 }
 
 void displayParkingStatus() {
-  display.clearDisplay();
+  u8g2.clearBuffer();
   
   // Title
-  display.setTextSize(1);
-  display.setTextColor(SSD1306_WHITE);
-  display.setCursor(25, 0);
-  display.println("PARKING STATUS");
+  u8g2.setFont(u8g2_font_6x10_tf);
+  u8g2.drawStr(25, 10, "PARKING STATUS");
   
   // Draw parking slots
   int slotWidth = 25;
   int slotHeight = 20;
   int startX = 10;
   int startY = 15;
-  int spacing = 30;
+  int spacing = 27; // Adjusted for better fit
   
   // Slot 1
-  display.drawRect(startX, startY, slotWidth, slotHeight, SSD1306_WHITE);
+  u8g2.drawFrame(startX, startY, slotWidth, slotHeight);
   if (slot1_occupied) {
-    display.fillRect(startX + 2, startY + 2, slotWidth - 4, slotHeight - 4, SSD1306_WHITE);
+    u8g2.drawBox(startX + 2, startY + 2, slotWidth - 4, slotHeight - 4);
   }
-  display.setCursor(startX + 8, startY + 25);
-  display.setTextSize(1);
-  display.println("1");
+  u8g2.drawStr(startX + 10, startY + 45, "1");
   
   // Slot 2
-  display.drawRect(startX + spacing, startY, slotWidth, slotHeight, SSD1306_WHITE);
+  u8g2.drawFrame(startX + spacing, startY, slotWidth, slotHeight);
   if (slot2_occupied) {
-    display.fillRect(startX + spacing + 2, startY + 2, slotWidth - 4, slotHeight - 4, SSD1306_WHITE);
+    u8g2.drawBox(startX + spacing + 2, startY + 2, slotWidth - 4, slotHeight - 4);
   }
-  display.setCursor(startX + spacing + 8, startY + 25);
-  display.println("2");
+  u8g2.drawStr(startX + spacing + 10, startY + 45, "2");
   
   // Slot 3
-  display.drawRect(startX + (2 * spacing), startY, slotWidth, slotHeight, SSD1306_WHITE);
+  u8g2.drawFrame(startX + (2 * spacing), startY, slotWidth, slotHeight);
   if (slot3_occupied) {
-    display.fillRect(startX + (2 * spacing) + 2, startY + 2, slotWidth - 4, slotHeight - 4, SSD1306_WHITE);
+    u8g2.drawBox(startX + (2 * spacing) + 2, startY + 2, slotWidth - 4, slotHeight - 4);
   }
-  display.setCursor(startX + (2 * spacing) + 8, startY + 25);
-  display.println("3");
+  u8g2.drawStr(startX + (2 * spacing) + 10, startY + 45, "3");
   
   // Slot 4
-  display.drawRect(startX + (3 * spacing), startY, slotWidth, slotHeight, SSD1306_WHITE);
+  u8g2.drawFrame(startX + (3 * spacing), startY, slotWidth, slotHeight);
   if (slot4_occupied) {
-    display.fillRect(startX + (3 * spacing) + 2, startY + 2, slotWidth - 4, slotHeight - 4, SSD1306_WHITE);
+    u8g2.drawBox(startX + (3 * spacing) + 2, startY + 2, slotWidth - 4, slotHeight - 4);
   }
-  display.setCursor(startX + (3 * spacing) + 8, startY + 25);
-  display.println("4");
+  u8g2.drawStr(startX + (3 * spacing) + 10, startY + 45, "4");
   
   // Status text
-  display.setCursor(0, 45);
-  display.print("Available: ");
   int available = 0;
   if (!slot1_occupied) available++;
   if (!slot2_occupied) available++;
   if (!slot3_occupied) available++;
   if (!slot4_occupied) available++;
-  display.print(available);
-  display.print("/4");
+  
+  String availableText = "Available: " + String(available) + "/4";
+  u8g2.drawStr(0, 55, availableText.c_str());
   
   // WiFi status
-  display.setCursor(0, 55);
   if (WiFi.status() == WL_CONNECTED) {
-    display.print("WiFi: OK");
+    u8g2.drawStr(80, 55, "WiFi: OK");
   } else {
-    display.print("WiFi: ERROR");
+    u8g2.drawStr(80, 55, "WiFi: ERR");
   }
   
-  display.display();
+  u8g2.sendBuffer();
 }
 
 void updateThingSpeak() {
@@ -211,6 +200,13 @@ void updateThingSpeak() {
 void checkWiFiConnection() {
   if (WiFi.status() != WL_CONNECTED) {
     Serial.println("WiFi disconnected. Reconnecting...");
+    
+    // Show reconnection status on display
+    u8g2.clearBuffer();
+    u8g2.setFont(u8g2_font_6x10_tf);
+    u8g2.drawStr(0, 15, "WiFi Reconnecting...");
+    u8g2.sendBuffer();
+    
     WiFi.begin(ssid, password);
     
     int attempts = 0;

@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Parking Monitor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(30, 30, 50, 0.95);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+            max-width: 800px;
+            width: 100%;
+            backdrop-filter: blur(10px);
+        }
+
+        h1 {
+            text-align: center;
+            color: #ffffff;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+            font-weight: 700;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #b0b0b0;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(20, 20, 35, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .status-item {
+            text-align: center;
+        }
+
+        .status-number {
+            font-size: 2.5em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .available .status-number {
+            color: #00ff88;
+            text-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+        }
+
+        .occupied .status-number {
+            color: #ff4757;
+            text-shadow: 0 0 10px rgba(255, 71, 87, 0.5);
+        }
+
+        .status-label {
+            font-size: 1.1em;
+            color: #b0b0b0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .parking-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .parking-space {
+            aspect-ratio: 3/2;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-weight: bold;
+            font-size: 1.2em;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .parking-space::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            opacity: 0.1;
+            background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23000' fill-opacity='0.1'%3E%3Cpath d='M20 20c0 0 5-5 10-5s10 5 10 5-5 5-10 5-10-5-10-5z'/%3E%3C/g%3E%3C/svg%3E");
+        }
+
+        .parking-space.available {
+            background: linear-gradient(135deg, #00ff88, #00d2ff);
+            color: white;
+            box-shadow: 0 8px 16px rgba(0, 255, 136, 0.3);
+        }
+
+        .parking-space.occupied {
+            background: linear-gradient(135deg, #ff4757, #ff6b7a);
+            color: white;
+            box-shadow: 0 8px 16px rgba(255, 71, 87, 0.3);
+        }
+
+        .parking-space.unknown {
+            background: linear-gradient(135deg, #57606f, #747d8c);
+            color: white;
+            box-shadow: 0 8px 16px rgba(87, 96, 111, 0.3);
+        }
+
+        .parking-space .space-number {
+            font-size: 1.8em;
+            margin-bottom: 10px;
+        }
+
+        .parking-space .space-status {
+            font-size: 1.1em;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .parking-space .car-icon {
+            font-size: 2em;
+            margin: 10px 0;
+        }
+
+        .controls {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .refresh-btn {
+            background: linear-gradient(135deg, #3742fa, #2f3542);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.1em;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 12px rgba(55, 66, 250, 0.3);
+        }
+
+        .refresh-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(55, 66, 250, 0.4);
+            background: linear-gradient(135deg, #4834d4, #686de0);
+        }
+
+        .refresh-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .last-update {
+            text-align: center;
+            color: #b0b0b0;
+            font-size: 0.9em;
+            margin-top: 15px;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+            margin-left: 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: rgba(220, 53, 69, 0.2);
+            border: 1px solid rgba(220, 53, 69, 0.3);
+            color: #ff6b7a;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .auto-refresh-indicator {
+            display: inline-block;
+            color: #00ff88;
+            margin-left: 10px;
+            font-size: 0.9em;
+        }
+
+        @media (max-width: 600px) {
+            .parking-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .status-bar {
+                flex-direction: column;
+                gap: 20px;
+            }
+            
+            h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚗 Smart Parking Monitor</h1>
+        <p class="subtitle">Real-time parking space availability <span class="auto-refresh-indicator">• Auto-refresh every 5 seconds</span></p>
+        
+        <div id="error-message" class="error" style="display: none;"></div>
+        
+        <div class="status-bar">
+            <div class="status-item available">
+                <div class="status-number" id="available-count">-</div>
+                <div class="status-label">Available</div>
+            </div>
+            <div class="status-item occupied">
+                <div class="status-number" id="occupied-count">-</div>
+                <div class="status-label">Occupied</div>
+            </div>
+        </div>
+        
+        <div class="parking-grid">
+            <div class="parking-space unknown" id="space-1">
+                <div class="space-number">Space 1</div>
+                <div class="car-icon">🚗</div>
+                <div class="space-status">Unknown</div>
+            </div>
+            <div class="parking-space unknown" id="space-2">
+                <div class="space-number">Space 2</div>
+                <div class="car-icon">🚗</div>
+                <div class="space-status">Unknown</div>
+            </div>
+            <div class="parking-space unknown" id="space-3">
+                <div class="space-number">Space 3</div>
+                <div class="car-icon">🚗</div>
+                <div class="space-status">Unknown</div>
+            </div>
+            <div class="parking-space unknown" id="space-4">
+                <div class="space-number">Space 4</div>
+                <div class="car-icon">🚗</div>
+                <div class="space-status">Unknown</div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <button class="refresh-btn" id="refresh-btn" onclick="fetchParkingData()">
+                Refresh Data
+                <span class="loading" id="loading" style="display: none;"></span>
+            </button>
+        </div>
+        
+        <div class="last-update" id="last-update">
+            Click refresh to load parking data
+        </div>
+    </div>
+
+    <script>
+        const API_KEY = 'CF5EVMY7WZGCX5SJ';
+        const CHANNEL_ID = '3056442';
+        const BASE_URL = 'https://api.thingspeak.com/channels';
+        
+        let autoRefreshInterval;
+
+        async function fetchParkingData() {
+            const refreshBtn = document.getElementById('refresh-btn');
+            const loading = document.getElementById('loading');
+            const errorMessage = document.getElementById('error-message');
+            
+            // Show loading state
+            loading.style.display = 'inline-block';
+            refreshBtn.disabled = true;
+            errorMessage.style.display = 'none';
+            
+            try {
+                // Fetch the latest data from ThingSpeak using the correct endpoint
+                const response = await fetch(`${BASE_URL}/${CHANNEL_ID}/feeds.json?api_key=${API_KEY}&results=1`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                if (!data || !data.feeds || data.feeds.length === 0) {
+                    throw new Error('No data available from sensor');
+                }
+                
+                const latestFeed = data.feeds[0];
+                
+                // Extract the 4 field values (field1, field2, field3, field4)
+                const spaces = [
+                    parseInt(latestFeed.field1) || 0,
+                    parseInt(latestFeed.field2) || 0,
+                    parseInt(latestFeed.field3) || 0,
+                    parseInt(latestFeed.field4) || 0
+                ];
+                
+                // Debug: Log the raw data
+                console.log('Raw ThingSpeak data:', latestFeed);
+                console.log('Parsed spaces array:', spaces);
+                console.log('Field values:', {
+                    field1: latestFeed.field1,
+                    field2: latestFeed.field2,
+                    field3: latestFeed.field3,
+                    field4: latestFeed.field4
+                });
+                
+                updateParkingDisplay(spaces);
+                
+                // Update last update time
+                const updateTime = new Date(latestFeed.created_at).toLocaleString();
+                document.getElementById('last-update').textContent = `Last updated: ${updateTime}`;
+                
+            } catch (error) {
+                console.error('Error fetching parking data:', error);
+                showError(`Failed to fetch parking data: ${error.message}`);
+            } finally {
+                // Hide loading state
+                loading.style.display = 'none';
+                refreshBtn.disabled = false;
+            }
+        }
+        
+        function updateParkingDisplay(spaces) {
+            let availableCount = 0;
+            let occupiedCount = 0;
+            
+            console.log('Updating display with spaces:', spaces);
+            
+            spaces.forEach((status, index) => {
+                const spaceElement = document.getElementById(`space-${index + 1}`);
+                const statusText = spaceElement.querySelector('.space-status');
+                const carIcon = spaceElement.querySelector('.car-icon');
+                
+                // Remove existing classes
+                spaceElement.classList.remove('available', 'occupied', 'unknown');
+                
+                console.log(`Space ${index + 1}: status = ${status}`);
+                
+                if (status === 0) {
+                    // Space is available (empty)
+                    spaceElement.classList.add('available');
+                    statusText.textContent = 'Available';
+                    carIcon.textContent = '🅿️';
+                    availableCount++;
+                    console.log(`Space ${index + 1}: Set to AVAILABLE`);
+                } else if (status === 1) {
+                    // Space is occupied
+                    spaceElement.classList.add('occupied');
+                    statusText.textContent = 'Occupied';
+                    carIcon.textContent = '🚗';
+                    occupiedCount++;
+                    console.log(`Space ${index + 1}: Set to OCCUPIED`);
+                } else {
+                    // Unknown status
+                    spaceElement.classList.add('unknown');
+                    statusText.textContent = 'Unknown';
+                    carIcon.textContent = '❓';
+                    console.log(`Space ${index + 1}: Set to UNKNOWN (value: ${status})`);
+                }
+            });
+            
+            console.log(`Final counts - Available: ${availableCount}, Occupied: ${occupiedCount}`);
+            
+            // Update status counters
+            document.getElementById('available-count').textContent = availableCount;
+            document.getElementById('occupied-count').textContent = occupiedCount;
+        }
+        
+        function showError(message) {
+            const errorElement = document.getElementById('error-message');
+            errorElement.textContent = message;
+            errorElement.style.display = 'block';
+        }
+        
+        function startAutoRefresh() {
+            // Refresh every 5 seconds
+            autoRefreshInterval = setInterval(fetchParkingData, 5000);
+        }
+        
+        function stopAutoRefresh() {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+            }
+        }
+        
+        // Initial load
+        document.addEventListener('DOMContentLoaded', function() {
+            fetchParkingData();
+            startAutoRefresh();
+        });
+        
+        // Stop auto-refresh when page is not visible
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden) {
+                stopAutoRefresh();
+            } else {
+                startAutoRefresh();
+            }
+        });
+    </script>
+</body>
+</html>

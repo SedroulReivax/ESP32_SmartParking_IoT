@@ -18,12 +18,12 @@ Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 #define IR_SENSOR_4 18
 
 // WiFi Configuration
-const char* ssid = "YOUR_WIFI_SSID";
-const char* password = "YOUR_WIFI_PASSWORD";
+const char* ssid = "No Internet";
+const char* password = "244466666";
 
 // ThingSpeak Configuration
 const char* server = "api.thingspeak.com";
-String writeAPIKey = "YOUR_WRITE_API_KEY";
+String writeAPIKey = "OEVXHENYPBMLJOY9";
 
 // Variables
 bool slot1_occupied = false;
@@ -32,7 +32,7 @@ bool slot3_occupied = false;
 bool slot4_occupied = false;
 
 unsigned long lastUpdate = 0;
-const unsigned long updateInterval = 15000; // Update ThingSpeak every 15 seconds
+const unsigned long updateInterval = 10000; // Update ThingSpeak every 15 seconds
 
 void setup() {
   Serial.begin(115200);
@@ -82,7 +82,7 @@ void setup() {
 }
 
 void loop() {
-  // Read IR sensors (LOW = object detected, HIGH = no object)
+  // Read IR sensors (LPOW = object detected, HIGH = no object)
   slot1_occupied = !digitalRead(IR_SENSOR_1);
   slot2_occupied = !digitalRead(IR_SENSOR_2);
   slot3_occupied = !digitalRead(IR_SENSOR_3);
